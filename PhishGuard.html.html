@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phishing Awareness Simulation</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Roboto:wght@300;400;500&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 50%, #16213e 100%);
+            color: #00ff88;
+            height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Animated background */
+        .matrix-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0.1;
+            z-index: -1;
+            animation: matrix 20s linear infinite;
+        }
+
+        @keyframes matrix {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 100% 50%; }
+        }
+
+        /* Main container */
+        .container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            max-width: 1200px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        /* Disclaimer */
+        .disclaimer {
+            position: fixed;
+            top: 10px;
+            left: 10px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 10px 15px;
+            border-radius: 8px;
+            border: 1px solid #00ff88;
+            font-size: 12px;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+        }
+
+        /* Screens */
+        .screen {
+            display: none;
+            flex-direction: column;
+            height: 100vh;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        /* Welcome Screen */
+        .welcome {
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+
+        .logo {
+            font-family: 'Orbitron', monospace;
+            font-size: 3rem;
+            font-weight: 900;
+            background: linear-gradient(45deg, #00ff88, #00bfff, #ff00ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 30px;
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from { filter: drop-shadow(0 0 10px #00ff88); }
+            to { filter: drop-shadow(0 0 20px #00ff88); }
+        }
+
+        .start-btn {
+            background: linear-gradient(45deg, #00ff88, #00bfff);
+            color: #000;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            font-weight: 500;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 30px rgba(0, 255, 136, 0.3);
+        }
+
+        .start-btn:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0, 255, 136, 0.5);
+        }
+
+        /* Chat Screen */
+        .chat-header {
+            background: rgba(0, 0, 0, 0.9);
+            padding: 15px 20px;
+            border-bottom: 2px solid #00ff88;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .profile-pic {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: white;
+            font-size: 20px;
+        }
+
+        .chat-container {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background: rgba(0, 0, 0, 0.7);
+            margin: 10px;
+            border-radius: 20px;
+            border: 1px solid #333;
+            position: relative;
+        }
+
+        .message {
+            margin-bottom: 20px;
+            opacity: 0;
+            transform: translateY(20px);
+            animation: slideIn 0.5s ease forwards;
+        }
+
+        @keyframes slideIn {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.received {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .message.sent {
+            justify-content: flex-end;
+        }
+
+        .message-bubble {
+            max-width: 70%;
+            padding: 12px 18px;
+            border-radius: 20px;
+            position: relative;
+            word-wrap: break-word;
+        }
+
+        .received .message-bubble {
+            background: linear-gradient(135deg, #2a2a2a, #3a3a3a);
+            border: 1px solid #555;
+            border-bottom-left-radius: 5px;
+        }
+
+        .sent .message-bubble {
+            background: linear-gradient(135deg, #00ff88, #00bfff);
+            color: #000;
+            border-bottom-right-radius: 5px;
+        }
+
+        .message-time {
+            font-size: 11px;
+            opacity: 0.7;
+            margin-top: 5px;
+        }
+
+        .typing-indicator {
+            display: none;
+            align-items: center;
+            gap: 5px;
+            padding: 10px;
+        }
+
+        .typing-dots {
+            display: flex;
+            gap: 3px;
+        }
+
+        .typing-dots span {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #00ff88;
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-10px); }
+        }
+
+        /* Suspicious Link */
+        .suspicious-link {
+            color: #ff4444;
+            text-decoration: none;
+            font-weight: 500;
+            border-bottom: 2px dotted #ff4444;
+            transition: all 0.3s ease;
+        }
+
+        .suspicious-link:hover {
+            color: #ff6666;
+            text-shadow: 0 0 10px #ff4444;
+        }
+
+        /* Data Breach Screen */
+        .breach-screen {
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+
+        .terminal {
+            background: #000;
+            border: 2px solid #00ff88;
+            border-radius: 10px;
+            padding: 30px;
+            width: 90%;
+            max-width: 800px;
+            font-family: 'Orbitron', monospace;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .terminal::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #00ff88, transparent);
+            animation: scanline 2s infinite;
+        }
+
+        @keyframes scanline {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+
+        .progress-container {
+            margin: 20px 0;
+            height: 20px;
+            background: #333;
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid #00ff88;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #00ff88, #00bfff);
+            width: 0%;
+            transition: width 2s ease;
+            position: relative;
+        }
+
+        .progress-bar::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            animation: shimmer 2s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        .log-entry {
+            color: #00ff88;
+            margin: 10px 0;
+            font-size: 14px;
+            animation: glitch 0.3s ease;
+        }
+
+        .log-error {
+            color: #ff4444;
+        }
+
+        @keyframes glitch {
+            0%, 100% { transform: translate(0); }
+            20% { transform: translate(-2px, 2px); }
+            40% { transform: translate(-2px, -2px); }
+            60% { transform: translate(2px, 2px); }
+            80% { transform: translate(2px, -2px); }
+        }
+
+        /* Ransom Screen */
+        .ransom-container {
+            background: rgba(255, 68, 68, 0.1);
+            border: 2px solid #ff4444;
+            border-radius: 15px;
+            padding: 30px;
+            max-width: 500px;
+            margin: 20px auto;
+            text-align: center;
+        }
+
+        .payment-form {
+            margin-top: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .payment-form input {
+            padding: 15px;
+            border: 2px solid #ff4444;
+            border-radius: 10px;
+            background: rgba(0, 0, 0, 0.8);
+            color: #fff;
+            font-size: 16px;
+        }
+
+        .payment-btn {
+            background: linear-gradient(45deg, #ff4444, #ff6666);
+            color: white;
+            border: none;
+            padding: 15px;
+            font-size: 1.1rem;
+            font-weight: 500;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .payment-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(255, 68, 68, 0.4);
+        }
+
+        /* Final Screen */
+        .final-screen {
+            text-align: center;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .success-message {
+            font-size: 2rem;
+            color: #00ff88;
+            margin-bottom: 30px;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        /* Controls */
+        .controls {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            gap: 10px;
+            z-index: 100;
+        }
+
+        .control-btn {
+            background: rgba(0, 0, 0, 0.7);
+            border: 1px solid #00ff88;
+            color: #00ff88;
+            padding: 10px 15px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .control-btn:hover {
+            background: #00ff88;
+            color: #000;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .logo { font-size: 2rem; }
+            .chat-container { margin: 5px; padding: 15px; }
+            .message-bubble { max-width: 85%; }
+        }
+
+        /* Powered by */
+        .powered-by {
+            position: fixed;
+            bottom: 10px;
+            left: 10px;
+            color: #00ff88;
+            font-size: 12px;
+            font-weight: 500;
+            z-index: 100;
+        }
+    </style>
+</head>
+<body>
+    <!-- Matrix Background -->
+    <div class="matrix-bg"></div>
+
+    <!-- Disclaimer -->
+    <div class="disclaimer">
+        🔒 This is a cybersecurity awareness simulation. No real hacking or data collection occurs.
+    </div>
+
+    <!-- Powered by -->
+    <div class="powered-by">
+        Powered by Samreen Mustafa
+    </div>
+
+    <div class="container">
+        <!-- Welcome Screen -->
+        <div id="welcome" class="screen active">
+            <div class="welcome">
+                <div class="logo">PHISHGUARD</div>
+                <p style="font-size: 1.2rem; margin-bottom: 40px; max-width: 500px; line-height: 1.6;">
+                    Test your phishing awareness skills. Can you spot the danger?
+                </p>
+                <button class="start-btn" onclick="startSimulation()">
+                    🚀 Start Simulation
+                </button>
+            </div>
+        </div>
+
+        <!-- Chat Screen -->
+        <div id="chat" class="screen">
+            <div class="chat-header">
+                <div class="profile-pic">HR</div>
+                <div>
+                    <div style="font-weight: 500;">HR Department</div>
+                    <div style="font-size: 12px; opacity: 0.7;">Online 2m ago</div>
+                </div>
+            </div>
+            <div id="chatContainer" class="chat-container">
+                <!-- Messages will be added here -->
+            </div>
+            <div class="controls">
+                <button class="control-btn" onclick="toggleSound()">🔊 Sound</button>
+                <button class="control-btn" onclick="restartSimulation()">🔄 Restart</button>
+            </div>
+        </div>
+
+        <!-- Data Breach Screen -->
+        <div id="breach" class="screen">
+            <div class="breach-screen">
+                <div class="terminal" id="terminal">
+                    <div style="color: #ff4444; font-size: 24px; margin-bottom: 20px;">
+                        SYSTEM COMPROMISED
+                    </div>
+                    <div id="terminalLogs" style="height: 300px; overflow-y: auto; margin-bottom: 20px;"></div>
+                    <div class="progress-container">
+                        <div class="progress-bar" id="progressBar"></div>
+                    </div>
+                    <div style="font-size: 18px; margin-top: 20px;">Data Extraction Complete</div>
+                </div>
+                <button class="start-btn" onclick="goToRansom()" style="margin-top: 30px;">
+                    Continue →
+                </button>
+            </div>
+        </div>
+
+        <!-- Ransom Screen -->
+        <div id="ransom" class="screen">
+            <div style="text-align: center; margin-bottom: 30px;">
+                <div style="font-size: 2.5rem; color: #ff4444; margin-bottom: 20px;">💀 YOUR DATA HAS BEEN COMPROMISED 💀</div>
+                <div style="font-size: 1.2rem; color: #ff6666; max-width: 600px; margin: 0 auto;">
+                    All your files have been encrypted. Pay the ransom to restore access.
+                </div>
+            </div>
+            <div class="ransom-container">
+                <div style="font-size: 1.5rem; color: #ff4444; margin-bottom: 20px;">💰 RANSOM PAYMENT</div>
+                <div style="background: #000; padding: 15px; border-radius: 8px; margin-bottom: 20px; font-family: monospace; font-size: 14px;">
+                    BTC Wallet: bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh<br>
+                    Amount: 0.05 BTC ($2500)
+                </div>
+                <div class="payment-form">
+                    <input type="password" placeholder="Enter your system password" id="passwordInput">
+                    <input type="number" step="0.001" placeholder="BTC Amount (0.05)" id="btcInput">
+                    <button class="payment-btn" onclick="submitPayment()">
+                        💸 Submit Payment
+                    </button>
+                </div>
+            </div>
+            <div class="controls">
+                <button class="control-btn" onclick="restartSimulation()">🔄 Restart</button>
+            </div>
+        </div>
+
+        <!-- Final Screen -->
+        <div id="final" class="screen">
+            <div class="final-screen">
+                <div class="success-message">✅ Data Restored Successfully</div>
+                <div style="max-width: 600px; margin: 0 auto 40px; line-height: 1.8; font-size: 1.2rem;">
+                    <div style="color: #00ff88; font-size: 1.5rem; margin-bottom: 20px;">🎓 LESSON LEARNED</div>
+                    <ul style="text-align: left; max-width: 500px; margin: 0 auto;">
+                        <li>✅ <strong>This was a simulation</strong> - You did NOT lose any real data</li>
+                        <li>🚨 <strong>Never click unknown links</strong> - even from familiar contacts</li>
+                        <li>🔍 <strong>Always verify suspicious requests</strong> through other channels</li>
+                        <li>🛡️ <strong>Enable 2FA and use antivirus software</strong></li>
+                    </ul>
+                </div>
+                <button class="start-btn" onclick="restartSimulation()">
+                    🔄 Try Again
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let messageIndex = 0;
+        let messageInterval;
+        let soundEnabled = true;
+        const messages = [
+            { text: "Hi! Hope you're doing well. Quick question about your payroll update.", type: 'received', time: '10:15 AM' },
+            { text: "We need to verify your banking details for the upcoming bonus payment.", type: 'received', time: '10:16 AM' },
+            { text: "Can you please review this secure form? It will only take 30 seconds.", type: 'received', time: '10:17 AM' },
+            { text: "Here's the link: <a href='#' class='suspicious-link' onclick='handleLinkClick(event)'>Payroll-Verification-Secure.com/employee-update</a>", 
+              type: 'received', time: '10:18 AM', hasLink: true }
+        ];
+
+        function playSound(frequency = 800, duration = 200) {
+            if (!soundEnabled) return;
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.frequency.value = frequency;
+            oscillator.type = 'sine';
+            
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration / 1000);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + duration / 1000);
+        }
+
+        function addMessage(text, type, time, hasLink = false) {
+            const chatContainer = document.getElementById('chatContainer');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+            
+            const bubbleClass = type === 'received' ? 'message-bubble' : 'message-bubble sent';
+            const messageContent = hasLink ? text : `<div>${text}</div>`;
+            
+            messageDiv.innerHTML = `
+                ${type === 'received' ? '<div class="profile-pic" style="width: 35px; height: 35px; font-size: 14px;">HR</div>' : ''}
+                <div class="${bubbleClass}">
+                    <div>${messageContent}</div>
+                    <div class="message-time">${time}</div>
+                </div>
+            `;
+            
+            chatContainer.appendChild(messageDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+            
+            playSound();
+        }
+
+        function showTypingIndicator() {
+            const chatContainer = document.getElementById('chatContainer');
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'message received typing-indicator';
+            typingDiv.innerHTML = `
+                <div class="profile-pic" style="width: 35px; height: 35px; font-size: 14px;">HR</div>
+                <div class="message-bubble">
+                    <div class="typing-indicator">
+                        <div class="typing-dots">
+                            <span></span><span></span><span></span>
+                        </div>
+                    </div>
+                </div>
+            `;
+            chatContainer.appendChild(typingDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        function removeTypingIndicator() {
+            const typingIndicator = document.querySelector('.typing-indicator');
+            if (typingIndicator) {
+                typingIndicator.remove();
+            }
+        }
+
+        function startSimulation() {
+            document.getElementById('welcome').classList.remove('active');
+            document.getElementById('chat').classList.add('active');
+            playSound(600, 300);
+            
+            // First message immediately
+            addMessage(messages[0].text, messages[0].type, messages[0].time);
+            messageIndex = 1;
+            
+            // Schedule remaining messages
+            messageInterval = setInterval(() => {
+                if (messageIndex < messages.length) {
+                    showTypingIndicator();
+                    setTimeout(() => {
+                        removeTypingIndicator();
+                        addMessage(messages[messageIndex].text, messages[messageIndex].type, messages[messageIndex].time, messages[messageIndex].hasLink);
+                        messageIndex++;
+                    }, 2000);
+                } else {
+                    clearInterval(messageInterval);
+                }
+            }, 12000); // 12 seconds between messages
+        }
+
+        function handleLinkClick(event) {
+            event.preventDefault();
+            clearInterval(messageInterval);
+            playSound(400, 500); // Warning sound
+            
+            setTimeout(() => {
+                document.getElementById('chat').classList.remove('active');
+                document.getElementById('breach').classList.add('active');
+                startBreachSimulation();
+            }, 1000);
+        }
+
+        function startBreachSimulation() {
+            const logs = [
+                '[10:19:12] ACCESS GRANTED - User authenticated',
+                '[10:19:15] BYPASSING FIREWALL... SUCCESS',
+                '[10:19:18] EXTRACTING FILES... 127 files found',
+                '[10:19:22] ENCRYPTING DATA... AES-256 applied',
+                '[10:19:25] UPLOADING TO SERVER... 85% complete',
+                '[10:19:28] <span class="log-error">SECURITY BREACH DETECTED!</span>'
+            ];
+            
+            let logIndex = 0;
+            const logInterval = setInterval(() => {
+                if (logIndex < logs.length) {
+                    const terminalLogs = document.getElementById('terminalLogs');
+                    const logDiv = document.createElement('div');
+                    logDiv.className = 'log-entry';
+                    logDiv.innerHTML = logs[logIndex];
+                    terminalLogs.appendChild(logDiv);
+                    terminalLogs.scrollTop = terminalLogs.scrollHeight;
+                    playSound(300 + logIndex * 50, 150);
+                    logIndex++;
+                } else {
+                    clearInterval(logInterval);
+                    document.getElementById('progressBar').style.width = '100%';
+                }
+            }, 1500);
+        }
+
+        function goToRansom() {
+            document.getElementById('breach').classList.remove('active');
+            document.getElementById('ransom').classList.add('active');
+        }
+
+        function submitPayment() {
+            const password = document.getElementById('passwordInput').value;
+            const btcAmount = document.getElementById('btcInput').value;
+            
+            if (!password || !btcAmount) {
+                alert('⚠️ Please fill all fields');
+                return;
+            }
+            
+            playSound(200, 800);
+            setTimeout(() => {
+                document.getElementById('ransom').classList.remove('active');
+                document.getElementById('final').classList.add('active');
+            }, 2000);
+        }
+
+        function restartSimulation() {
+            // Reset all screens
+            document.querySelectorAll('.screen').forEach(screen => screen.classList.remove('active'));
+            document.getElementById('welcome').classList.add('active');
+            
+            // Clear chat
+            document.getElementById('chatContainer').innerHTML = '';
+            messageIndex = 0;
+            clearInterval(messageInterval);
+            
+            // Clear terminal
+            document.getElementById('terminalLogs').innerHTML = '';
+            document.getElementById('progressBar').style.width = '0%';
+            
+            // Clear form
+            document.getElementById('passwordInput').value = '';
+            document.getElementById('btcInput').value = '';
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            playSound(soundEnabled ? 800 : 400, 200);
+        }
+
+        // Prevent context menu and F12
+        document.addEventListener('contextmenu', e => e.preventDefault());
+        document.addEventListener('keydown', e => {
+            if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && e.key === 'I')) {
+                e.preventDefault();
+            }
+        });
+    </script>
+</body>
+</html>
